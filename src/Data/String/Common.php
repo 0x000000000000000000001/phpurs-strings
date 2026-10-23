@@ -1,11 +1,11 @@
 <?php
 
-$_localeCompare = function($lt, $eq, $gt, $s1, $s2) use (&$_localeCompare) {
+$_localeCompare = function ($lt, $eq, $gt, $s1, $s2) {
     $result = strcmp($s1, $s2);
     return $result < 0 ? $lt : ($result > 0 ? $gt : $eq);
 };
 
-$replace = function($s1, $s2, $s3) use (&$replace) {
+$replace = function ($s1, $s2, $s3) {
     $pos = strpos($s3, $s1);
     if ($pos !== false) {
         return substr_replace($s3, $s2, $pos, strlen($s1));
@@ -13,30 +13,30 @@ $replace = function($s1, $s2, $s3) use (&$replace) {
     return $s3;
 };
 
-$replaceAll = function($s1, $s2, $s3) use (&$replaceAll) {
+$replaceAll = function ($s1, $s2, $s3) {
     return str_replace($s1, $s2, $s3);
 };
 
-$split = function($sep, $s) use (&$split) {
-    if ($sep === "") {
+$split = function ($sep, $s) {
+    if ($sep === '') {
         return str_split($s);
     }
     return explode($sep, $s);
 };
 
-$toLower = function($s) use (&$toLower) {
+$toLower = function ($s) {
     return mb_strtolower($s, 'UTF-8');
 };
 
-$toUpper = function($s) use (&$toUpper) {
+$toUpper = function ($s) {
     return mb_strtoupper($s, 'UTF-8');
 };
 
-$trim = function($s) use (&$trim) {
+$trim = function ($s) {
     return trim($s);
 };
 
-$joinWith = function($s, $xs) use (&$joinWith) {
+$joinWith = function ($s, $xs) {
     return implode($s, $xs);
 };
 

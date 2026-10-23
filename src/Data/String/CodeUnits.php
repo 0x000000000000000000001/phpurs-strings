@@ -1,31 +1,33 @@
 <?php
 
-$fromCharArray = function($a) use (&$fromCharArray) {
-    return implode("", $a);
+$fromCharArray = function ($a) {
+    return implode('', $a);
 };
 
-$toCharArray = function($s) use (&$toCharArray) {
-    if ($s === "") return [];
+$toCharArray = function ($s) {
+    if ($s === '') {
+        return [];
+    }
     return str_split($s);
 };
 
-$singleton = function($c) use (&$singleton) {
+$singleton = function ($c) {
     return $c;
 };
 
-$_charAt = function($just, $nothing, $i, $s) use (&$_charAt) {
-    return ($i >= 0 && $i < strlen($s)) ? $just($s[$i]) : $nothing;
+$_charAt = function ($just, $nothing, $i, $s) {
+    return $i >= 0 && $i < strlen($s) ? $just($s[$i]) : $nothing;
 };
 
-$_toChar = function($just, $nothing, $s) use (&$_toChar) {
+$_toChar = function ($just, $nothing, $s) {
     return strlen($s) === 1 ? $just($s) : $nothing;
 };
 
-$length = function($s) use (&$length) {
+$length = function ($s) {
     return strlen($s);
 };
 
-$countPrefix = function($p, $s) use (&$countPrefix) {
+$countPrefix = function ($p, $s) {
     $i = 0;
     $len = strlen($s);
     while ($i < $len && $p($s[$i])) {
@@ -34,29 +36,37 @@ $countPrefix = function($p, $s) use (&$countPrefix) {
     return $i;
 };
 
-$_indexOf = function($just, $nothing, $x, $s) use (&$_indexOf) {
+$_indexOf = function ($just, $nothing, $x, $s) {
     $i = strpos($s, $x);
     return $i === false ? $nothing : $just($i);
 };
 
-$_indexOfStartingAt = function($just, $nothing, $x, $startAt, $s) use (&$_indexOfStartingAt) {
-    if ($startAt < 0 || $startAt > strlen($s)) return $nothing;
+$_indexOfStartingAt = function ($just, $nothing, $x, $startAt, $s) {
+    if ($startAt < 0 || $startAt > strlen($s)) {
+        return $nothing;
+    }
     $i = strpos($s, $x, $startAt);
     return $i === false ? $nothing : $just($i);
 };
 
-$_lastIndexOf = function($just, $nothing, $x, $s) use (&$_lastIndexOf) {
-    if ($x === "") {
+$_lastIndexOf = function ($just, $nothing, $x, $s) {
+    if ($x === '') {
         return $just(strlen($s));
     }
     $i = strrpos($s, $x);
     return $i === false ? $nothing : $just($i);
 };
 
-$_lastIndexOfStartingAt = function($just, $nothing, $x, $startAt, $s) use (&$_lastIndexOfStartingAt) {
-    if ($startAt < 0) $startAt = 0;
-    if ($x === "") return $just(\min($startAt, strlen($s)));
-    if ($startAt > strlen($s)) $startAt = strlen($s);
+$_lastIndexOfStartingAt = function ($just, $nothing, $x, $startAt, $s) {
+    if ($startAt < 0) {
+        $startAt = 0;
+    }
+    if ($x === '') {
+        return $just(\min($startAt, strlen($s)));
+    }
+    if ($startAt > strlen($s)) {
+        $startAt = strlen($s);
+    }
     $i = strrpos(substr($s, 0, $startAt + strlen($x)), $x);
     // JS lastIndexOf searches backwards from startAt. PHP strrpos searches the whole string up to offset, or with negative offset.
     // Equivalent logic:
@@ -68,32 +78,46 @@ $_lastIndexOfStartingAt = function($just, $nothing, $x, $startAt, $s) use (&$_la
     return $nothing;
 };
 
-$take = function($n, $s) use (&$take) {
-    if ($n <= 0) return "";
+$take = function ($n, $s) {
+    if ($n <= 0) {
+        return '';
+    }
     return substr($s, 0, $n);
 };
 
-$drop = function($n, $s) use (&$drop) {
-    if ($n < 0) $n = 0;
+$drop = function ($n, $s) {
+    if ($n < 0) {
+        $n = 0;
+    }
     return substr($s, $n);
 };
 
-$slice = function($b, $e, $s) use (&$slice) {
+$slice = function ($b, $e, $s) {
     // JS slice with negative indices
     $len = strlen($s);
-    if ($b < 0) $b = \max($len + $b, 0);
-    else $b = \min($b, $len);
-    if ($e < 0) $e = \max($len + $e, 0);
-    else $e = \min($e, $len);
-    if ($e <= $b) return "";
+    if ($b < 0) {
+        $b = \max($len + $b, 0);
+    } else {
+        $b = \min($b, $len);
+    }
+    if ($e < 0) {
+        $e = \max($len + $e, 0);
+    } else {
+        $e = \min($e, $len);
+    }
+    if ($e <= $b) {
+        return '';
+    }
     return substr($s, $b, $e - $b);
 };
 
-$splitAt = function($i, $s) use (&$splitAt) {
-    if ($i < 0) $i = 0;
-    return (object)[
-        "before" => substr($s, 0, $i),
-        "after" => substr($s, $i)
+$splitAt = function ($i, $s) {
+    if ($i < 0) {
+        $i = 0;
+    }
+    return (object) [
+        'before' => substr($s, 0, $i),
+        'after' => substr($s, $i),
     ];
 };
 
