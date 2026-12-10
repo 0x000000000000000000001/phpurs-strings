@@ -181,10 +181,20 @@ $exports['_take'] = function ($fallback) {
 };
 
 $exports['_toCodePointArray'] = function ($fallback, $unsafeCodePointAt0) {
-    return static function ($str) {
+    static $ascii = null;
+    if ($ascii === null) {
+        $ascii = '';
+        for ($k = 0; $k < 128; $k++) {
+            $ascii .= \chr($k);
+        }
+    }
+    return static function ($str) use ($ascii) {
         $len = \strlen($str);
         if ($len === 0) {
             return [];
+        }
+        if (\strspn($str, $ascii) === $len) {
+            return \array_values(\unpack('C*', $str));
         }
         if (\strpos($str, "\xed") === false && \mb_check_encoding($str, 'UTF-8')) {
             return \array_values(\unpack('N*', \mb_convert_encoding($str, 'UTF-32BE', 'UTF-8')));

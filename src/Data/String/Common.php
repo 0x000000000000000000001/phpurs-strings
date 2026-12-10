@@ -25,11 +25,31 @@ $split = function ($sep, $s) {
 };
 
 $toLower = function ($s) {
-    return mb_strtolower($s, 'UTF-8');
+    static $ascii = null;
+    if ($ascii === null) {
+        $ascii = '';
+        for ($k = 0; $k < 128; $k++) {
+            $ascii .= \chr($k);
+        }
+    }
+    if (\strspn($s, $ascii) === \strlen($s)) {
+        return \strtolower($s);
+    }
+    return \mb_strtolower($s, 'UTF-8');
 };
 
 $toUpper = function ($s) {
-    return mb_strtoupper($s, 'UTF-8');
+    static $ascii = null;
+    if ($ascii === null) {
+        $ascii = '';
+        for ($k = 0; $k < 128; $k++) {
+            $ascii .= \chr($k);
+        }
+    }
+    if (\strspn($s, $ascii) === \strlen($s)) {
+        return \strtoupper($s);
+    }
+    return \mb_strtoupper($s, 'UTF-8');
 };
 
 $trim = function ($s) {
