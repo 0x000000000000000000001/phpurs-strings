@@ -6,7 +6,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         static $ascii = null;
         static $lastS = '';
         static $lastAsciiLen = 0;
+        static $lastAllAscii = false;
         if ($s === $lastS) {
+            if ($lastAllAscii && (($GLOBALS['__phpurs_ascii_s'] ?? null) !== $s)) {
+                $GLOBALS['__phpurs_ascii_s'] = $s;
+            }
             return $lastAsciiLen >= $len;
         }
         if ($ascii === null) {
@@ -20,6 +24,10 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             $p = \strspn($s, $ascii);
             $lastS = $s;
             $lastAsciiLen = $p;
+            $lastAllAscii = ($p === $bytes);
+            if ($lastAllAscii) {
+                $GLOBALS['__phpurs_ascii_s'] = $s;
+            }
             return $p >= $len;
         }
         return \strspn($s, $ascii, 0, $len) === $len;
