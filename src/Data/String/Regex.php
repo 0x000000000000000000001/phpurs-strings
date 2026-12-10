@@ -5,7 +5,65 @@ $showRegexImpl = function ($r) {
 };
 
 $exports['regexImpl'] = function ($left, $right) {
-    $run = static function ($s1, $s2) use ($left, $right) {
+    $makeAnchoredG = static function ($s1, $php_flags, $isGlobal) {
+        if ($isGlobal || \strlen($s1) < 1 || $s1[0] !== '^') {
+            return null;
+        }
+        if (\strspn($php_flags, 'isu') !== \strlen($php_flags)) {
+            return null;
+        }
+        $len = \strlen($s1);
+        $depth = 0;
+        $inClass = false;
+        $classStart = -1;
+        for ($i = 1; $i < $len; $i++) {
+            $ch = $s1[$i];
+            if ($ch === '\\') {
+                if ($i + 1 >= $len) {
+                    return null;
+                }
+                $nx = $s1[$i + 1];
+                if (!$inClass && ($nx === 'b' || $nx === 'B' || $nx === 'A' || $nx === 'K' || $nx === 'Z' || $nx === 'z')) {
+                    return null;
+                }
+                $i++;
+                continue;
+            }
+            if ($inClass) {
+                if ($ch === ']' && $i > $classStart) {
+                    $inClass = false;
+                }
+                continue;
+            }
+            if ($ch === '[') {
+                $inClass = true;
+                $classStart = $i + 1;
+                if ($classStart < $len && $s1[$classStart] === '^') {
+                    $classStart++;
+                }
+            } elseif ($ch === '(') {
+                if ($i + 3 < $len && $s1[$i + 1] === '?' && $s1[$i + 2] === '<' && ($s1[$i + 3] === '=' || $s1[$i + 3] === '!')) {
+                    return null;
+                }
+                $depth++;
+            } elseif ($ch === ')') {
+                $depth--;
+                if ($depth < 0) {
+                    return null;
+                }
+            } elseif ($ch === '^') {
+                return null;
+            } elseif ($ch === '|' && $depth === 0) {
+                return null;
+            }
+        }
+        if ($inClass || $depth !== 0) {
+            return null;
+        }
+        $cand = "\x01\\G(?:" . \substr($s1, 1) . ")\x01" . $php_flags;
+        return @\preg_match($cand, '') === false ? null : $cand;
+    };
+    $run = static function ($s1, $s2) use ($left, $right, $makeAnchoredG) {
         $pattern = '/' . $s1 . '/' . $s2;
         $php_flags = \str_replace(['g', 'y'], '', $s2);
         $pcre = "\x01" . $s1 . "\x01" . $php_flags;
@@ -13,15 +71,19 @@ $exports['regexImpl'] = function ($left, $right) {
         if (@\preg_match($pcre, '') === false) {
             return $left(\error_get_last()['message'] ?? 'Invalid regex');
         }
-        return $right(
-            (object) [
-                'pattern' => $pattern,
-                'pcre' => $pcre,
-                'source' => $s1,
-                'flags' => $s2,
-                'isGlobal' => \strpos($s2, 'g') !== false,
-            ],
-        );
+        $isGlobal = \strpos($s2, 'g') !== false;
+        $obj = (object) [
+            'pattern' => $pattern,
+            'pcre' => $pcre,
+            'source' => $s1,
+            'flags' => $s2,
+            'isGlobal' => $isGlobal,
+        ];
+        $pcreG = $makeAnchoredG($s1, $php_flags, $isGlobal);
+        if ($pcreG !== null) {
+            $obj->pcreG = $pcreG;
+        }
+        return $right($obj);
     };
     return static function ($s1, $s2 = null) use ($run) {
         if (\func_num_args() < 2) {
