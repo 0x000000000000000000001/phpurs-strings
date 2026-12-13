@@ -1,7 +1,7 @@
 <?php
 
-if (!\function_exists('phpurs_unsafe_is_ascii_prefix')) {
-    function phpurs_unsafe_is_ascii_prefix(string $s, int $len): bool
+if (!\function_exists((__NAMESPACE__ !== '' ? __NAMESPACE__ . '\\' : '') . 'isAsciiPrefix')) {
+    function isAsciiPrefix(string $s, int $len): bool
     {
         static $ascii = null;
         if ($ascii === null) {
@@ -30,16 +30,17 @@ $charAt = function ($i, $s) {
         if ($b0 < 0xf0) {
             return \substr($s, 0, 3);
         }
-        $cp = (($b0 & 0x07) << 18)
-            | ((\ord($s[1]) & 0x3f) << 12)
-            | ((\ord($s[2]) & 0x3f) << 6)
-            | (\ord($s[3]) & 0x3f);
+        $cp =
+            (($b0 & 0x07) << 18) |
+            ((\ord($s[1]) & 0x3f) << 12) |
+            ((\ord($s[2]) & 0x3f) << 6) |
+            (\ord($s[3]) & 0x3f);
         $unit = 0xd800 + (($cp - 0x10000) >> 10);
-        return \chr(0xe0 | ($unit >> 12))
-            . \chr(0x80 | (($unit >> 6) & 0x3f))
-            . \chr(0x80 | ($unit & 0x3f));
+        return \chr(0xe0 | ($unit >> 12)) .
+            \chr(0x80 | (($unit >> 6) & 0x3f)) .
+            \chr(0x80 | ($unit & 0x3f));
     }
-    if (phpurs_unsafe_is_ascii_prefix($s, $i + 1)) {
+    if (isAsciiPrefix($s, $i + 1)) {
         return $s[$i];
     }
     $pos = 0;
@@ -66,15 +67,16 @@ $charAt = function ($i, $s) {
             $u += 1;
         } else {
             if ($u === $i || $u + 1 === $i) {
-                $cp = (($b0 & 0x07) << 18)
-                    | ((\ord($s[$pos + 1]) & 0x3f) << 12)
-                    | ((\ord($s[$pos + 2]) & 0x3f) << 6)
-                    | (\ord($s[$pos + 3]) & 0x3f);
+                $cp =
+                    (($b0 & 0x07) << 18) |
+                    ((\ord($s[$pos + 1]) & 0x3f) << 12) |
+                    ((\ord($s[$pos + 2]) & 0x3f) << 6) |
+                    (\ord($s[$pos + 3]) & 0x3f);
                 $cp -= 0x10000;
-                $unit = $u === $i ? (0xd800 + ($cp >> 10)) : (0xdc00 + ($cp & 0x3ff));
-                return \chr(0xe0 | ($unit >> 12))
-                    . \chr(0x80 | (($unit >> 6) & 0x3f))
-                    . \chr(0x80 | ($unit & 0x3f));
+                $unit = $u === $i ? 0xd800 + ($cp >> 10) : 0xdc00 + ($cp & 0x3ff);
+                return \chr(0xe0 | ($unit >> 12)) .
+                    \chr(0x80 | (($unit >> 6) & 0x3f)) .
+                    \chr(0x80 | ($unit & 0x3f));
             }
             $pos += 4;
             $u += 2;

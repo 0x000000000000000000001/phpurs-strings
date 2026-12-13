@@ -69,8 +69,10 @@ $exports['_unsafeCodePointAt0'] = function ($fallback) {
 };
 
 $exports['_codePointAt'] = function ($fallback, $just, $nothing, $unsafeCodePointAt0) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $run = static function ($index, $str) use ($just, $nothing, $stdJust) {
         if ($index < 0) {
             return $nothing;
@@ -79,11 +81,25 @@ $exports['_codePointAt'] = function ($fallback, $just, $nothing, $unsafeCodePoin
         if ($index >= $len) {
             return $nothing;
         }
-        $ch = \mb_substr($str, $index, 1, 'UTF-8');
-        if ($ch === '') {
+        if (\strpos($str, "\xed") === false) {
+            $ch = \mb_substr($str, $index, 1, 'UTF-8');
+            if ($ch === '') {
+                return $nothing;
+            }
+            $cp = Data_String_CodePoints_utf8_ord($ch);
+            return $stdJust ? new \Data\Maybe\Data_Maybe_Just($cp) : $just($cp);
+        }
+        $offset = 0;
+        $cpIndex = 0;
+        while ($offset < $len && $cpIndex < $index) {
+            $offset += Data_String_CodePoints_next_char_len($str, $offset);
+            $cpIndex++;
+        }
+        if ($offset >= $len) {
             return $nothing;
         }
-        $cp = Data_String_CodePoints_utf8_ord($ch);
+        $charLen = Data_String_CodePoints_next_char_len($str, $offset);
+        $cp = Data_String_CodePoints_utf8_ord(\substr($str, $offset, $charLen));
         return $stdJust ? new \Data\Maybe\Data_Maybe_Just($cp) : $just($cp);
     };
     return static function ($index, $str = null) use ($run) {
@@ -110,10 +126,17 @@ $exports['_countPrefix'] = function ($fallback, $unsafeCodePointAt0) {
                 $cp = (($c0 & 0x1f) << 6) | (\ord($str[$offset + 1]) & 0x3f);
                 $charLen = 2;
             } elseif ($c0 < 0xf0) {
-                $cp = (($c0 & 0x0f) << 12) | ((\ord($str[$offset + 1]) & 0x3f) << 6) | (\ord($str[$offset + 2]) & 0x3f);
+                $cp =
+                    (($c0 & 0x0f) << 12) |
+                    ((\ord($str[$offset + 1]) & 0x3f) << 6) |
+                    (\ord($str[$offset + 2]) & 0x3f);
                 $charLen = 3;
             } else {
-                $cp = (($c0 & 0x07) << 18) | ((\ord($str[$offset + 1]) & 0x3f) << 12) | ((\ord($str[$offset + 2]) & 0x3f) << 6) | (\ord($str[$offset + 3]) & 0x3f);
+                $cp =
+                    (($c0 & 0x07) << 18) |
+                    ((\ord($str[$offset + 1]) & 0x3f) << 12) |
+                    ((\ord($str[$offset + 2]) & 0x3f) << 6) |
+                    (\ord($str[$offset + 3]) & 0x3f);
                 $charLen = 4;
             }
             if (!$pred($cp)) {
@@ -210,10 +233,17 @@ $exports['_toCodePointArray'] = function ($fallback, $unsafeCodePointAt0) {
                 $arr[] = (($c0 & 0x1f) << 6) | (\ord($str[$offset + 1]) & 0x3f);
                 $offset += 2;
             } elseif ($c0 < 0xf0) {
-                $arr[] = (($c0 & 0x0f) << 12) | ((\ord($str[$offset + 1]) & 0x3f) << 6) | (\ord($str[$offset + 2]) & 0x3f);
+                $arr[] =
+                    (($c0 & 0x0f) << 12) |
+                    ((\ord($str[$offset + 1]) & 0x3f) << 6) |
+                    (\ord($str[$offset + 2]) & 0x3f);
                 $offset += 3;
             } else {
-                $arr[] = (($c0 & 0x07) << 18) | ((\ord($str[$offset + 1]) & 0x3f) << 12) | ((\ord($str[$offset + 2]) & 0x3f) << 6) | (\ord($str[$offset + 3]) & 0x3f);
+                $arr[] =
+                    (($c0 & 0x07) << 18) |
+                    ((\ord($str[$offset + 1]) & 0x3f) << 12) |
+                    ((\ord($str[$offset + 2]) & 0x3f) << 6) |
+                    (\ord($str[$offset + 3]) & 0x3f);
                 $offset += 4;
             }
         }

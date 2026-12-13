@@ -23,7 +23,15 @@ $exports['regexImpl'] = function ($left, $right) {
                     return null;
                 }
                 $nx = $s1[$i + 1];
-                if (!$inClass && ($nx === 'b' || $nx === 'B' || $nx === 'A' || $nx === 'K' || $nx === 'Z' || $nx === 'z')) {
+                if (
+                    !$inClass &&
+                    ($nx === 'b' ||
+                        $nx === 'B' ||
+                        $nx === 'A' ||
+                        $nx === 'K' ||
+                        $nx === 'Z' ||
+                        $nx === 'z')
+                ) {
                     return null;
                 }
                 $i++;
@@ -42,7 +50,12 @@ $exports['regexImpl'] = function ($left, $right) {
                     $classStart++;
                 }
             } elseif ($ch === '(') {
-                if ($i + 3 < $len && $s1[$i + 1] === '?' && $s1[$i + 2] === '<' && ($s1[$i + 3] === '=' || $s1[$i + 3] === '!')) {
+                if (
+                    $i + 3 < $len &&
+                    $s1[$i + 1] === '?' &&
+                    $s1[$i + 2] === '<' &&
+                    ($s1[$i + 3] === '=' || $s1[$i + 3] === '!')
+                ) {
                     return null;
                 }
                 $depth++;
@@ -115,8 +128,10 @@ $test = function ($r, $s) {
 };
 
 $exports['_match'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $run = static function ($r, $s) use ($just, $nothing, $stdJust) {
         if ($r->isGlobal) {
             if (\preg_match_all($r->pcre, $s, $matches, \PREG_UNMATCHED_AS_NULL)) {
@@ -136,12 +151,18 @@ $exports['_match'] = function ($just, $nothing) {
             if (\preg_match($r->pcre, $s, $matches, \PREG_UNMATCHED_AS_NULL)) {
                 $res = [];
                 if ($stdJust) {
-                    foreach ($matches as $m) {
+                    foreach ($matches as $k => $m) {
+                        if (!\is_int($k)) {
+                            continue;
+                        }
                         $res[] = $m === null ? $nothing : new \Data\Maybe\Data_Maybe_Just($m);
                     }
                     return new \Data\Maybe\Data_Maybe_Just($res);
                 }
-                foreach ($matches as $m) {
+                foreach ($matches as $k => $m) {
+                    if (!\is_int($k)) {
+                        continue;
+                    }
                     $res[] = $m === null ? $nothing : $just($m);
                 }
                 return $just($res);
@@ -165,24 +186,29 @@ $replace = function ($r, $s1, $s2) {
 };
 
 $exports['_replaceBy'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $run = static function ($r, $f, $s) use ($just, $nothing, $stdJust) {
         $limit = $r->isGlobal ? -1 : 1;
         return \preg_replace_callback(
             $r->pcre,
             static function ($matches) use ($f, $just, $nothing, $stdJust) {
                 $match = $matches[0];
-                $n = \count($matches);
                 $groups = [];
                 if ($stdJust) {
-                    for ($i = 1; $i < $n; $i++) {
-                        $m = $matches[$i];
+                    foreach ($matches as $k => $m) {
+                        if (!\is_int($k) || $k === 0) {
+                            continue;
+                        }
                         $groups[] = $m === null ? $nothing : new \Data\Maybe\Data_Maybe_Just($m);
                     }
                 } else {
-                    for ($i = 1; $i < $n; $i++) {
-                        $m = $matches[$i];
+                    foreach ($matches as $k => $m) {
+                        if (!\is_int($k) || $k === 0) {
+                            continue;
+                        }
                         $groups[] = $m === null ? $nothing : $just($m);
                     }
                 }
@@ -216,8 +242,10 @@ $exports['_replaceBy'] = function ($just, $nothing) {
 };
 
 $exports['_search'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $run = static function ($r, $s) use ($just, $nothing, $stdJust) {
         if (\preg_match($r->pcre, $s, $matches, \PREG_OFFSET_CAPTURE)) {
             $pos = $matches[0][1];
@@ -264,7 +292,10 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_regex_match')) {
         } else {
             if (\preg_match($r->pcre, $s, $matches, \PREG_UNMATCHED_AS_NULL)) {
                 $res = [];
-                foreach ($matches as $m) {
+                foreach ($matches as $k => $m) {
+                    if (!\is_int($k)) {
+                        continue;
+                    }
                     $res[] = $m === null ? $nothing : new \Data\Maybe\Data_Maybe_Just($m);
                 }
                 return new \Data\Maybe\Data_Maybe_Just($res);
@@ -281,10 +312,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_regex_match')) {
             $r->pcre,
             static function ($matches) use ($f, $nothing) {
                 $match = $matches[0];
-                $n = \count($matches);
                 $groups = [];
-                for ($i = 1; $i < $n; $i++) {
-                    $m = $matches[$i];
+                foreach ($matches as $k => $m) {
+                    if (!\is_int($k) || $k === 0) {
+                        continue;
+                    }
                     $groups[] = $m === null ? $nothing : new \Data\Maybe\Data_Maybe_Just($m);
                 }
                 return $f($match, $groups);

@@ -8,7 +8,7 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         static $lastAsciiLen = 0;
         static $lastAllAscii = false;
         if ($s === $lastS) {
-            if ($lastAllAscii && (($GLOBALS['__phpurs_ascii_s'] ?? null) !== $s)) {
+            if ($lastAllAscii && ($GLOBALS['__phpurs_ascii_s'] ?? null) !== $s) {
                 $GLOBALS['__phpurs_ascii_s'] = $s;
             }
             return $lastAsciiLen >= $len;
@@ -24,7 +24,7 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             $p = \strspn($s, $ascii);
             $lastS = $s;
             $lastAsciiLen = $p;
-            $lastAllAscii = ($p === $bytes);
+            $lastAllAscii = $p === $bytes;
             if ($lastAllAscii) {
                 $GLOBALS['__phpurs_ascii_s'] = $s;
             }
@@ -41,9 +41,7 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         if ($u < 0x800) {
             return \chr(0xc0 | ($u >> 6)) . \chr(0x80 | ($u & 0x3f));
         }
-        return \chr(0xe0 | ($u >> 12))
-            . \chr(0x80 | (($u >> 6) & 0x3f))
-            . \chr(0x80 | ($u & 0x3f));
+        return \chr(0xe0 | ($u >> 12)) . \chr(0x80 | (($u >> 6) & 0x3f)) . \chr(0x80 | ($u & 0x3f));
     }
 
     function phpurs_cu_length(string $s): int
@@ -90,7 +88,10 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         if (phpurs_cu_is_ascii_prefix($s, $bytes)) {
             return \str_split($s);
         }
-        if (\mb_check_encoding($s, 'UTF-8') && \strcspn($s, "\xF0\xF1\xF2\xF3\xF4\xF5\xF6\xF7") === $bytes) {
+        if (
+            \mb_check_encoding($s, 'UTF-8') &&
+            \strcspn($s, "\xF0\xF1\xF2\xF3\xF4\xF5\xF6\xF7") === $bytes
+        ) {
             return \mb_str_split($s, 1, 'UTF-8');
         }
         $i = 0;
@@ -107,10 +108,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
                 $out[] = \substr($s, $i, 3);
                 $i += 3;
             } else {
-                $cp = (($b0 & 0x07) << 18)
-                    | ((\ord($s[$i + 1]) & 0x3f) << 12)
-                    | ((\ord($s[$i + 2]) & 0x3f) << 6)
-                    | (\ord($s[$i + 3]) & 0x3f);
+                $cp =
+                    (($b0 & 0x07) << 18) |
+                    ((\ord($s[$i + 1]) & 0x3f) << 12) |
+                    ((\ord($s[$i + 2]) & 0x3f) << 6) |
+                    (\ord($s[$i + 3]) & 0x3f);
                 $cp -= 0x10000;
                 $out[] = phpurs_cu_unit_to_wtf8(0xd800 + ($cp >> 10));
                 $out[] = phpurs_cu_unit_to_wtf8(0xdc00 + ($cp & 0x3ff));
@@ -134,18 +136,23 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             if ($b0 === 0xed && $i + 5 < $bytes) {
                 $b1 = \ord($joined[$i + 1]);
                 $b2 = \ord($joined[$i + 2]);
-                if ($b1 >= 0xa0 && $b1 <= 0xaf && ($b2 & 0xc0) === 0x80
-                    && \ord($joined[$i + 3]) === 0xed) {
+                if (
+                    $b1 >= 0xa0 &&
+                    $b1 <= 0xaf &&
+                    ($b2 & 0xc0) === 0x80 &&
+                    \ord($joined[$i + 3]) === 0xed
+                ) {
                     $b4 = \ord($joined[$i + 4]);
                     $b5 = \ord($joined[$i + 5]);
                     if ($b4 >= 0xb0 && $b4 <= 0xbf && ($b5 & 0xc0) === 0x80) {
                         $hi = (($b0 & 0x0f) << 12) | (($b1 & 0x3f) << 6) | ($b2 & 0x3f);
                         $lo = ((0xed & 0x0f) << 12) | (($b4 & 0x3f) << 6) | ($b5 & 0x3f);
                         $cp = 0x10000 + (($hi - 0xd800) << 10) + ($lo - 0xdc00);
-                        $out .= \chr(0xf0 | ($cp >> 18))
-                            . \chr(0x80 | (($cp >> 12) & 0x3f))
-                            . \chr(0x80 | (($cp >> 6) & 0x3f))
-                            . \chr(0x80 | ($cp & 0x3f));
+                        $out .=
+                            \chr(0xf0 | ($cp >> 18)) .
+                            \chr(0x80 | (($cp >> 12) & 0x3f)) .
+                            \chr(0x80 | (($cp >> 6) & 0x3f)) .
+                            \chr(0x80 | ($cp & 0x3f));
                         $i += 6;
                         continue;
                     }
@@ -205,10 +212,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
                 if ($u >= $start && $u + 2 <= $end) {
                     $out .= \substr($s, $i, 4);
                 } elseif ($u + 1 >= $start && $u < $end) {
-                    $cp = (($b0 & 0x07) << 18)
-                        | ((\ord($s[$i + 1]) & 0x3f) << 12)
-                        | ((\ord($s[$i + 2]) & 0x3f) << 6)
-                        | (\ord($s[$i + 3]) & 0x3f);
+                    $cp =
+                        (($b0 & 0x07) << 18) |
+                        ((\ord($s[$i + 1]) & 0x3f) << 12) |
+                        ((\ord($s[$i + 2]) & 0x3f) << 6) |
+                        (\ord($s[$i + 3]) & 0x3f);
                     $cp -= 0x10000;
                     if ($u >= $start && $u < $end) {
                         $out .= phpurs_cu_unit_to_wtf8(0xd800 + ($cp >> 10));
@@ -241,10 +249,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             if ($b0 < 0xf0) {
                 return \substr($s, 0, 3);
             }
-            $cp = (($b0 & 0x07) << 18)
-                | ((\ord($s[1]) & 0x3f) << 12)
-                | ((\ord($s[2]) & 0x3f) << 6)
-                | (\ord($s[3]) & 0x3f);
+            $cp =
+                (($b0 & 0x07) << 18) |
+                ((\ord($s[1]) & 0x3f) << 12) |
+                ((\ord($s[2]) & 0x3f) << 6) |
+                (\ord($s[3]) & 0x3f);
             return phpurs_cu_unit_to_wtf8(0xd800 + (($cp - 0x10000) >> 10));
         }
         if (phpurs_cu_is_ascii_prefix($s, $index + 1)) {
@@ -274,10 +283,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
                 $u += 1;
             } else {
                 if ($u === $index || $u + 1 === $index) {
-                    $cp = (($b0 & 0x07) << 18)
-                        | ((\ord($s[$i + 1]) & 0x3f) << 12)
-                        | ((\ord($s[$i + 2]) & 0x3f) << 6)
-                        | (\ord($s[$i + 3]) & 0x3f);
+                    $cp =
+                        (($b0 & 0x07) << 18) |
+                        ((\ord($s[$i + 1]) & 0x3f) << 12) |
+                        ((\ord($s[$i + 2]) & 0x3f) << 6) |
+                        (\ord($s[$i + 3]) & 0x3f);
                     $cp -= 0x10000;
                     return $u === $index
                         ? phpurs_cu_unit_to_wtf8(0xd800 + ($cp >> 10))
@@ -310,10 +320,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             if ($b0 < 0xf0) {
                 return \substr($s, 3);
             }
-            $cp = (($b0 & 0x07) << 18)
-                | ((\ord($s[1]) & 0x3f) << 12)
-                | ((\ord($s[2]) & 0x3f) << 6)
-                | (\ord($s[3]) & 0x3f);
+            $cp =
+                (($b0 & 0x07) << 18) |
+                ((\ord($s[1]) & 0x3f) << 12) |
+                ((\ord($s[2]) & 0x3f) << 6) |
+                (\ord($s[3]) & 0x3f);
             return phpurs_cu_unit_to_wtf8(0xdc00 + (($cp - 0x10000) & 0x3ff)) . \substr($s, 4);
         }
         if (phpurs_cu_is_ascii_prefix($s, $n)) {
@@ -334,11 +345,13 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
                 $u += 1;
             } else {
                 if ($u + 1 === $n) {
-                    $cp = (($b0 & 0x07) << 18)
-                        | ((\ord($s[$i + 1]) & 0x3f) << 12)
-                        | ((\ord($s[$i + 2]) & 0x3f) << 6)
-                        | (\ord($s[$i + 3]) & 0x3f);
-                    return phpurs_cu_unit_to_wtf8(0xdc00 + (($cp - 0x10000) & 0x3ff)) . \substr($s, $i + 4);
+                    $cp =
+                        (($b0 & 0x07) << 18) |
+                        ((\ord($s[$i + 1]) & 0x3f) << 12) |
+                        ((\ord($s[$i + 2]) & 0x3f) << 6) |
+                        (\ord($s[$i + 3]) & 0x3f);
+                    return phpurs_cu_unit_to_wtf8(0xdc00 + (($cp - 0x10000) & 0x3ff)) .
+                        \substr($s, $i + 4);
                 }
                 $i += 4;
                 $u += 2;
@@ -387,7 +400,10 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         if ($pos === false) {
             return -1;
         }
-        return $startAt + ($pos === 0 || phpurs_cu_is_ascii_prefix($tail, $pos) ? $pos : phpurs_cu_length(\substr($tail, 0, $pos)));
+        return $startAt +
+            ($pos === 0 || phpurs_cu_is_ascii_prefix($tail, $pos)
+                ? $pos
+                : phpurs_cu_length(\substr($tail, 0, $pos)));
     }
 
     function phpurs_cu_last_index_of(string $x, string $s): int
@@ -407,7 +423,9 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         if ($pos === false) {
             return -1;
         }
-        return $pos === 0 || phpurs_cu_is_ascii_prefix($s, $pos) ? $pos : phpurs_cu_length(\substr($s, 0, $pos));
+        return $pos === 0 || phpurs_cu_is_ascii_prefix($s, $pos)
+            ? $pos
+            : phpurs_cu_length(\substr($s, 0, $pos));
     }
 
     function phpurs_cu_last_index_of_at(string $x, int $startAt, string $s): int
@@ -425,7 +443,7 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
             }
             $sub = \substr($s, 0, $startAt + \strlen($x));
             $pos = \strrpos($sub, $x);
-            return ($pos !== false && $pos <= $startAt) ? $pos : -1;
+            return $pos !== false && $pos <= $startAt ? $pos : -1;
         }
         $len = phpurs_cu_length($s);
         if ($startAt > $len) {
@@ -440,7 +458,10 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
         if ($pos === false) {
             return -1;
         }
-        $u = $pos === 0 || phpurs_cu_is_ascii_prefix($sub, $pos) ? $pos : phpurs_cu_length(\substr($sub, 0, $pos));
+        $u =
+            $pos === 0 || phpurs_cu_is_ascii_prefix($sub, $pos)
+                ? $pos
+                : phpurs_cu_length(\substr($sub, 0, $pos));
         return $u <= $startAt ? $u : -1;
     }
 
@@ -474,10 +495,11 @@ if (!\function_exists(__NAMESPACE__ . '\\phpurs_cu_unit_to_wtf8')) {
                 $i += 3;
                 $u += 1;
             } else {
-                $cp = (($b0 & 0x07) << 18)
-                    | ((\ord($s[$i + 1]) & 0x3f) << 12)
-                    | ((\ord($s[$i + 2]) & 0x3f) << 6)
-                    | (\ord($s[$i + 3]) & 0x3f);
+                $cp =
+                    (($b0 & 0x07) << 18) |
+                    ((\ord($s[$i + 1]) & 0x3f) << 12) |
+                    ((\ord($s[$i + 2]) & 0x3f) << 6) |
+                    (\ord($s[$i + 3]) & 0x3f);
                 $cp -= 0x10000;
                 if (!$p(phpurs_cu_unit_to_wtf8(0xd800 + ($cp >> 10)))) {
                     return $u;
@@ -507,8 +529,10 @@ $singleton = function ($c) {
 };
 
 $exports['_charAt'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     if ($stdJust) {
         return static function ($i, $s = null) use ($nothing) {
             if (\func_num_args() < 2) {
@@ -534,8 +558,10 @@ $exports['_charAt'] = function ($just, $nothing) {
 };
 
 $exports['_toChar'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     if ($stdJust) {
         return static function ($s) use ($nothing) {
             return phpurs_cu_length($s) === 1 ? new \Data\Maybe\Data_Maybe_Just($s) : $nothing;
@@ -555,8 +581,10 @@ $countPrefix = function ($p, $s) {
 };
 
 $exports['_indexOf'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     if ($stdJust) {
         return static function ($x, $s = null) use ($nothing) {
             if (\func_num_args() < 2) {
@@ -582,8 +610,10 @@ $exports['_indexOf'] = function ($just, $nothing) {
 };
 
 $exports['_indexOfStartingAt'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $wrap = static function ($x, $startAt, $s) use ($just, $nothing, $stdJust) {
         $r = phpurs_cu_index_of_at($x, $startAt, $s);
         return $r < 0 ? $nothing : ($stdJust ? new \Data\Maybe\Data_Maybe_Just($r) : $just($r));
@@ -610,8 +640,10 @@ $exports['_indexOfStartingAt'] = function ($just, $nothing) {
 };
 
 $exports['_lastIndexOf'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     if ($stdJust) {
         return static function ($x, $s = null) use ($nothing) {
             if (\func_num_args() < 2) {
@@ -637,8 +669,10 @@ $exports['_lastIndexOf'] = function ($just, $nothing) {
 };
 
 $exports['_lastIndexOfStartingAt'] = function ($just, $nothing) {
-    $stdJust = isset($GLOBALS['Data_Maybe_Just']) && $just === $GLOBALS['Data_Maybe_Just']
-        && \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
+    $stdJust =
+        isset($GLOBALS['Data_Maybe_Just']) &&
+        $just === $GLOBALS['Data_Maybe_Just'] &&
+        \class_exists(\Data\Maybe\Data_Maybe_Just::class, false);
     $wrap = static function ($x, $startAt, $s) use ($just, $nothing, $stdJust) {
         $r = phpurs_cu_last_index_of_at($x, $startAt, $s);
         return $r < 0 ? $nothing : ($stdJust ? new \Data\Maybe\Data_Maybe_Just($r) : $just($r));
