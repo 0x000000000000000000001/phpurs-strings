@@ -1,20 +1,22 @@
 <?php
+declare(strict_types=1);
 
-if (!\function_exists((__NAMESPACE__ !== '' ? __NAMESPACE__ . '\\' : '') . 'isAsciiPrefix')) {
-    function isAsciiPrefix(string $s, int $len): bool
-    {
-        static $ascii = null;
-        if ($ascii === null) {
-            $ascii = '';
-            for ($k = 0; $k < 128; $k++) {
-                $ascii .= \chr($k);
-            }
+namespace Data\String\Unsafe;
+
+function isAsciiPrefix(string $s, int $len): bool
+{
+    static $ascii = null;
+    if ($ascii === null) {
+        $ascii = '';
+        for ($k = 0; $k < 128; $k++) {
+            $ascii .= \chr($k);
         }
-        return \strspn($s, $ascii, 0, $len) === $len;
     }
+    return \strspn($s, $ascii, 0, $len) === $len;
 }
 
-$charAt = function ($i, $s) {
+function charAt(int $i, string $s): string
+{
     $bytes = \strlen($s);
     if ($i < 0 || $i >= $bytes) {
         throw new \Exception('Data.String.Unsafe.charAt: Invalid index.');
@@ -83,9 +85,10 @@ $charAt = function ($i, $s) {
         }
     }
     throw new \Exception('Data.String.Unsafe.charAt: Invalid index.');
-};
+}
 
-$char = function ($s) {
+function char(string $s): string
+{
     $len = \strlen($s);
     if ($len === 1 && \ord($s[0]) < 0x80) {
         return $s[0];
@@ -97,8 +100,4 @@ $char = function ($s) {
         return $s;
     }
     throw new \Exception('Data.String.Unsafe.char: Expected string of length 1.');
-};
-
-$exports['charAt'] = $charAt;
-$exports['char'] = $char;
-return $exports;
+}
